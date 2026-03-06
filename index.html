@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lyf - Appraisal Confirmations</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+            text-align: center;
+        }
+
+        .login-screen.hidden {
+            display: none;
+        }
+
+        .app-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .app-subtitle {
+            font-size: 1.1rem;
+            color: #cbd5e1;
+            margin-bottom: 40px;
+        }
+
+        .login-box {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 16px;
+            padding: 30px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-text {
+            font-size: 1rem;
+            color: #cbd5e1;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .google-button {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .google-button:hover {
+            background: #3367d6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(66, 133, 244, 0.4);
+        }
+
+        /* Main Screen */
+        .main-screen {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .main-screen.hidden {
+            display: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .header-left h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .header-left p {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        .logout-button {
+            background: rgba(148, 163, 184, 0.1);
+            color: #94a3b8;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .logout-button:hover {
+            background: rgba(148, 163, 184, 0.2);
+            color: #cbd5e1;
+        }
+
+        .last-updated {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-bottom: 16px;
+        }
+
+        .refresh-button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .refresh-button:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .refresh-button.loading {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Appointments List */
+        .appointments-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .appointments-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .appointments-list::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.1);
+            border-radius: 3px;
+        }
+
+        .appointments-list::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 3px;
+        }
+
+        .appointment-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-left: 4px solid #3b82f6;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .appointment-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-left-color: #10b981;
+            transform: translateX(4px);
+        }
+
+        .appointment-name {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+
+        .appointment-detail {
+            font-size: 0.875rem;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        .empty-state-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-text {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: flex-end;
+        }
+
+        .modal.visible {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            width: 100%;
+            max-height: 90vh;
+            border-radius: 20px 20px 0 0;
+            overflow-y: auto;
+            padding: 24px;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f1f5f9;
+        }
+
+        .close-button {
+            background: none;
+            border: none;
+            color: #3b82f6;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-button:hover {
+            color: #2563eb;
+        }
+
+        .message-box {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.6;
+            color: #cbd5e1;
+            font-size: 0.95rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            flex-direction: column;
+        }
+
+        .action-button {
+            padding: 14px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .copy-button {
+            background: #3b82f6;
+        }
+
+        .copy-button:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .share-button {
+            background: #10b981;
+        }
+
+        .share-button:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #cbd5e1;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(148, 163, 184, 0.2);
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .app-title {
+                font-size: 2.5rem;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .logout-button {
+                align-self: flex-start;
+            }
+
+            .modal-content {
+                max-height: 95vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="container">
+            <h1 class="app-title">Lyf</h1>
+            <p class="app-subtitle">Your daily appointments</p>
+            
+            <div class="login-box">
+                <p class="login-text">Sign in with your Google account to view your appraisal confirmations</p>
+                <button class="google-button" id="googleSignInButton">🔐 Sign in with Google</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Screen -->
+    <div class="main-screen hidden" id="mainScreen">
+        <div class="container">
+            <div class="header">
+                <div class="header-left">
+                    <h1>Appointments</h1>
+                    <p id="appointmentCount">0 appointments today</p>
+                </div>
+                <button class="logout-button" id="logoutButton">Log out</button>
+            </div>
+
+            <p class="last-updated" id="lastUpdated"></p>
+            
+            <button class="refresh-button" id="refreshButton">🔄 Refresh</button>
+
+            <div class="appointments-list" id="appointmentsList">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading appointments...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Appointment</h2>
+                <button class="close-button" id="closeModal">✕</button>
+            </div>
+            <div class="message-box" id="messageBox"></div>
+            <div class="action-buttons">
+                <button class="action-button copy-button" id="copyButton">📋 Copy Message</button>
+                <button class="action-button share-button" id="shareButton">📤 Share</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let accessToken = null;
+        let appointments = [];
+        let selectedAppointment = null;
+
+        // Google Sign-In initialization
+        window.onload = function() {
+            google.accounts.id.initialize({
+                client_id: '600884330066-4ua0cs7rc886niu6ki8lpv48lsd5vpbi.apps.googleusercontent.com',
+                callback: handleCredentialResponse
+            });
+
+            document.getElementById('googleSignInButton').addEventListener('click', () => {
+                google.accounts.id.renderButton(
+                    document.getElementById('googleSignInButton'),
+                    { theme: 'filled_blue', size: 'large', width: '300' }
+                );
+                google.accounts.id.prompt();
+            });
+
+            // Check for existing session
+            checkExistingSession();
+        };
+
+        function handleCredentialResponse(response) {
+            // Decode JWT to get access info
+            const token = response.credential;
+            
+            // For this implementation, we'll use the ID token
+            // In production, you'd exchange this for an access token
+            accessToken = token;
+            
+            // Store in sessionStorage
+            sessionStorage.setItem('google_token', token);
+            
+            showMainScreen();
+            fetchAppointments();
+        }
+
+        function checkExistingSession() {
+            const token = sessionStorage.getItem('google_token');
+            if (token) {
+                accessToken = token;
+                showMainScreen();
+                fetchAppointments();
+            }
+        }
+
+        function showLoginScreen() {
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('mainScreen').classList.add('hidden');
+        }
+
+        function showMainScreen() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainScreen').classList.remove('hidden');
+        }
+
+        async function fetchAppointments() {
+            try {
+                const appointmentsList = document.getElementById('appointmentsList');
+                appointmentsList.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading appointments...</p></div>';
+
+                // For demo purposes, we'll show how to structure the fetch
+                // In production, you'd need a backend service to handle OAuth2 flow properly
+                
+                // Simulating appointment loading with a message
+                const message = `
+                    <div class="appointment-card">
+                        <div class="appointment-name">Setup Required</div>
+                        <div class="appointment-detail">
+                            To complete the integration, you'll need to:
+                            1. Deploy this web app to a server
+                            2. Set up OAuth2 redirect URI in Google Cloud Console
+                            3. Create a backend service to handle token exchange
+                        </div>
+                    </div>
+                `;
+                
+                appointmentsList.innerHTML = message;
+                document.getElementById('lastUpdated').textContent = 'Setup in progress...';
+                document.getElementById('appointmentCount').textContent = '0 appointments today';
+
+            } catch (error) {
+                console.error('Error fetching appointments:', error);
+                document.getElementById('appointmentsList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-title">Error Loading Appointments</div>
+                        <div class="empty-state-text">${error.message}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('logoutButton').addEventListener('click', logout);
+        document.getElementById('refreshButton').addEventListener('click', fetchAppointments);
+        document.getElementById('closeModal').addEventListener('click', closeModal);
+        document.getElementById('copyButton').addEventListener('click', copyMessage);
+        document.getElementById('shareButton').addEventListener('click', shareMessage);
+
+        // Modal outside click to close
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') closeModal();
+        });
+
+        function logout() {
+            sessionStorage.removeItem('google_token');
+            accessToken = null;
+            appointments = [];
+            showLoginScreen();
+        }
+
+        function openModal(appointment) {
+            selectedAppointment = appointment;
+            document.getElementById('modalTitle').textContent = appointment.name;
+            document.getElementById('messageBox').textContent = appointment.fullMessage;
+            document.getElementById('modal').classList.add('visible');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('visible');
+            selectedAppointment = null;
+        }
+
+        function copyMessage() {
+            if (selectedAppointment) {
+                navigator.clipboard.writeText(selectedAppointment.fullMessage).then(() => {
+                    alert('Message copied to clipboard!');
+                });
+            }
+        }
+
+        function shareMessage() {
+            if (selectedAppointment && navigator.share) {
+                navigator.share({
+                    title: `Appraisal Confirmation - ${selectedAppointment.name}`,
+                    text: selectedAppointment.fullMessage,
+                });
+            } else if (selectedAppointment) {
+                alert('Sharing not supported on this device');
+            }
+        }
+    </script>
+</body>
+</html>
