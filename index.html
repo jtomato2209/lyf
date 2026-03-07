@@ -381,7 +381,6 @@
             to { transform: rotate(360deg); }
         }
 
-        /* Responsive */
         @media (max-width: 480px) {
             .app-title {
                 font-size: 2.5rem;
@@ -456,9 +455,12 @@
     </div>
 
     <script>
-        let accessToken = null;
+        let user = null;
         let appointments = [];
         let selectedAppointment = null;
+
+        // Backend URL via Tailscale
+        const BACKEND_URL = 'http://100.65.97.88:5000';
 
         // Google Sign-In initialization
         window.onload = function() {
@@ -470,34 +472,25 @@
             document.getElementById('googleSignInButton').addEventListener('click', () => {
                 google.accounts.id.renderButton(
                     document.getElementById('googleSignInButton'),
-                    { theme: 'filled_blue', size: 'large', width: '300' }
+                    { theme: 'filled_blue', size: 'large' }
                 );
                 google.accounts.id.prompt();
             });
 
-            // Check for existing session
             checkExistingSession();
         };
 
         function handleCredentialResponse(response) {
-            // Decode JWT to get access info
-            const token = response.credential;
-            
-            // For this implementation, we'll use the ID token
-            // In production, you'd exchange this for an access token
-            accessToken = token;
-            
-            // Store in sessionStorage
-            sessionStorage.setItem('google_token', token);
-            
+            user = { authenticated: true };
+            sessionStorage.setItem('lyf_user', 'true');
             showMainScreen();
             fetchAppointments();
         }
 
         function checkExistingSession() {
-            const token = sessionStorage.getItem('google_token');
-            if (token) {
-                accessToken = token;
+            const session = sessionStorage.getItem('lyf_user');
+            if (session) {
+                user = { authenticated: true };
                 showMainScreen();
                 fetchAppointments();
             }
@@ -518,52 +511,71 @@
                 const appointmentsList = document.getElementById('appointmentsList');
                 appointmentsList.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading appointments...</p></div>';
 
-                // For demo purposes, we'll show how to structure the fetch
-                // In production, you'd need a backend service to handle OAuth2 flow properly
-                
-                // Simulating appointment loading with a message
-                const message = `
-                    <div class="appointment-card">
-                        <div class="appointment-name">Setup Required</div>
-                        <div class="appointment-detail">
-                            To complete the integration, you'll need to:
-                            1. Deploy this web app to a server
-                            2. Set up OAuth2 redirect URI in Google Cloud Console
-                            3. Create a backend service to handle token exchange
-                        </div>
-                    </div>
-                `;
-                
-                appointmentsList.innerHTML = message;
-                document.getElementById('lastUpdated').textContent = 'Setup in progress...';
-                document.getElementById('appointmentCount').textContent = '0 appointments today';
+                const response = await fetch(`${BACKEND_URL}/api/appointments`);
+                const data = await response.json();
 
+                if (data.success && data.appointments.length > 0) {
+                    appointments = data.appointments;
+                    displayAppointments();
+                    document.getElementById('lastUpdated').textContent = `Last updated: ${data.lastUpdated}`;
+                    document.getElementById('appointmentCount').textContent = `${data.count} appointment${data.count !== 1 ? 's' : ''} today`;
+                } else {
+                    appointmentsList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-title">No Confirmations Yet</div>
+                            <div class="empty-state-text">Pull down to refresh or check back later</div>
+                        </div>
+                    `;
+                    document.getElementById('appointmentCount').textContent = '0 appointments today';
+                    document.getElementById('lastUpdated').textContent = 'No confirmations available';
+                }
             } catch (error) {
-                console.error('Error fetching appointments:', error);
+                console.error('Error:', error);
                 document.getElementById('appointmentsList').innerHTML = `
                     <div class="empty-state">
                         <div class="empty-state-title">Error Loading Appointments</div>
-                        <div class="empty-state-text">${error.message}</div>
+                        <div class="empty-state-text">Make sure the backend service is running</div>
                     </div>
                 `;
             }
         }
 
+        function displayAppointments() {
+            const list = document.getElementById('appointmentsList');
+            list.innerHTML = '';
+            
+            appointments.forEach(appointment => {
+                const card = document.createElement('div');
+                card.className = 'appointment-card';
+                card.innerHTML = `
+                    <div class="appointment-name">${appointment.name}</div>
+                    <div class="appointment-detail">📍 ${appointment.address}</div>
+                    <div class="appointment-detail">🕐 ${appointment.time}</div>
+                `;
+                card.addEventListener('click', () => openModal(appointment));
+                list.appendChild(card);
+            });
+        }
+
         // Event Listeners
         document.getElementById('logoutButton').addEventListener('click', logout);
-        document.getElementById('refreshButton').addEventListener('click', fetchAppointments);
+        document.getElementById('refreshButton').addEventListener('click', () => {
+            document.getElementById('refreshButton').classList.add('loading');
+            fetchAppointments().finally(() => {
+                document.getElementById('refreshButton').classList.remove('loading');
+            });
+        });
         document.getElementById('closeModal').addEventListener('click', closeModal);
         document.getElementById('copyButton').addEventListener('click', copyMessage);
         document.getElementById('shareButton').addEventListener('click', shareMessage);
 
-        // Modal outside click to close
         document.getElementById('modal').addEventListener('click', (e) => {
             if (e.target.id === 'modal') closeModal();
         });
 
         function logout() {
-            sessionStorage.removeItem('google_token');
-            accessToken = null;
+            sessionStorage.removeItem('lyf_user');
+            user = null;
             appointments = [];
             showLoginScreen();
         }
